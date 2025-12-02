@@ -1,0 +1,14 @@
+{
+  "name": "freshwash",
+  "version": "1.0.0",
+  "description": "Freshwash - Car Washing Service Application",
+  "scripts": {
+    "dev": "concurrently \"npm --prefix ./freshwash-backend start\" \"npm --prefix ./freshwash-frontend run dev\"",
+    "start": "concurrently \"npm --prefix ./freshwash-backend start\" \"npm --prefix ./freshwash-frontend run dev\"",
+    "backend": "npm --prefix ./freshwash-backend start",
+    "frontend": "npm --prefix ./freshwash-frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

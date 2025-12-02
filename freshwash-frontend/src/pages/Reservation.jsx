@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
 import MainLayout from "../layouts/MainLayout";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import emailjs from "emailjs-com";
 import Swal from "sweetalert2";
 import axios from "axios";
+// eslint-disable-next-line no-unused-vars
+import { motion } from "framer-motion";
 
 const Reservation = () => {
   const navigate = useNavigate();
@@ -15,6 +16,10 @@ const Reservation = () => {
 
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedPrice, setSelectedPrice] = useState(0);
+
+  const [paymentData, setPaymentData] = useState(null);
+  const [orderCode, setOrderCode] = useState(null);
+  const [paymentError, setPaymentError] = useState(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -149,6 +154,7 @@ const Reservation = () => {
       );
 
       const orderCode = response.data.order_code;
+      setOrderCode(orderCode);
 
       const selectedService = services.find((s) => s.service_id === parseInt(formData.serviceId));
 
@@ -173,7 +179,138 @@ const Reservation = () => {
         confirmButtonColor: "#0ea5e9",
       });
 
-      navigate("/");
+      // Navigate ke halaman Reservasi Anda
+      navigate("/profile/orders");
+
+      // Setelah navigate, buat transaksi pembayaran di backend (background process)
+      const processPayment = async () => {
+        try {
+          console.log("🔄 Membuat transaksi pembayaran...");
+          const token = localStorage.getItem("token");
+          const paymentResp = await fetch("http://localhost:3000/api/payments/create", {
+            method: "POST",
+            headers: { 
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              order_id: orderCode,
+              gross_amount: formData.price,
+              items: [
+                {
+                  id: formData.serviceId,
+                  price: formData.price,
+                  quantity: 1,
+                  name: selectedService?.name || "Service",
+                },
+              ],
+              user_id: user?.id || null,
+              first_name: formData.name,
+              callback_url: `${window.location.origin}/profile/orders`
+            }),
+          });
+
+          const paymentResult = await paymentResp.json();
+          console.log("💳 Payment response:", paymentResult);
+
+          if (paymentResult && paymentResult.success && paymentResult.snapToken) {
+            setPaymentData(paymentResult);
+            setPaymentError(null);
+            
+            // Tampilkan Snap popup
+            console.log("🎫 Menampilkan Midtrans Snap...");
+            window.snap.pay(paymentResult.snapToken, {
+              onSuccess: function (result) {
+                console.log("✅ Payment success", result);
+                
+                // Tampilkan popup sukses langsung
+                Swal.fire({
+                  icon: "success",
+                  title: "Pembayaran Berhasil!",
+                  text: "Terima kasih, pembayaran Anda telah diterima.",
+                  confirmButtonColor: "#0ea5e9",
+                }).then(() => navigate("/profile/orders"));
+                
+                // Verifikasi status ke backend di background (tidak perlu menunggu)
+                setTimeout(() => {
+                  fetch(`http://localhost:3000/api/payments/order/${orderCode}`, {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                  })
+                  .then(r => r.json())
+                  .then(data => {
+                    console.log("✅ Payment status verified:", data);
+                  })
+                  .catch(err => {
+                    console.warn("⚠️ Failed to verify payment status:", err);
+                  });
+                }, 100);
+              },
+              onPending: function (result) {
+                console.log("⏳ Payment pending", result);
+                Swal.fire({
+                  icon: "info",
+                  title: "Pembayaran Menunggu",
+                  text: "Pembayaran Anda sedang diproses.",
+                  confirmButtonColor: "#0ea5e9",
+                }).then(() => navigate("/profile/orders"));
+              },
+              onError: function (result) {
+                console.error("❌ Payment error", result);
+                setPaymentError("Terjadi kesalahan dalam pembayaran. Silakan coba lagi.");
+                Swal.fire({
+                  icon: "error",
+                  title: "Pembayaran Gagal",
+                  text: "Terjadi kesalahan dalam pembayaran. Silakan coba lagi.",
+                  confirmButtonColor: "#ef4444",
+                });
+              },
+              onClose: function () {
+                console.log("❌ Payment popup closed");
+                // Verifikasi status pembayaran saat popup ditutup
+                fetch(`http://localhost:3000/api/payments/order/${orderCode}`, {
+                  headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+                })
+                .then(r => r.json())
+                .then(data => {
+                  console.log("Payment status after close:", data);
+                  if (data.success && data.data.status === 'paid') {
+                    Swal.fire({
+                      icon: "success",
+                      title: "Pembayaran Berhasil!",
+                      text: "Pembayaran Anda telah dikonfirmasi.",
+                      confirmButtonColor: "#0ea5e9",
+                    }).then(() => navigate("/profile/orders"));
+                  }
+                });
+              },
+            });
+          } else {
+            const errorMsg = paymentResult?.error || "Gagal membuat transaksi pembayaran";
+            console.warn("⚠️ Payment creation failed:", errorMsg);
+            setPaymentError(errorMsg);
+            
+            Swal.fire({
+              icon: "warning",
+              title: "Pembayaran Gagal",
+              text: errorMsg,
+              confirmButtonColor: "#facc15",
+            });
+          }
+        } catch (err) {
+          console.error("❌ Error membuat pembayaran:", err);
+          setPaymentError(err.message || "Terjadi kesalahan dalam membuat pembayaran");
+          
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Terjadi kesalahan dalam membuat pembayaran.",
+            confirmButtonColor: "#ef4444",
+          });
+        }
+      };
+
+      // Jalankan proses pembayaran secara background (non-blocking)
+      processPayment();
     } catch (error) {
       console.error("Gagal melakukan reservasi:", error);
       await Swal.fire({
@@ -334,6 +471,23 @@ const Reservation = () => {
               </div>
             )}
 
+            {paymentError && (
+              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <p className="font-semibold">Pembayaran Gagal</p>
+                <p>{paymentError}</p>
+              </div>
+            )}
+
+            {paymentData && (
+              <div className="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded">
+                <p className="font-semibold">💳 Info Pembayaran</p>
+                <p>Order ID: <strong>{orderCode}</strong></p>
+                <p>Snap Token: <strong>{paymentData.snapToken?.substring(0, 10)}...</strong></p>
+                <p className="text-sm mt-2">Popup pembayaran akan terbuka secara otomatis.</p>
+                <p className="text-sm">Silakan ikuti instruksi pembayaran di Midtrans Snap.</p>
+              </div>
+            )}
+
             <div className="text-center">
               <button
                 type="submit"
@@ -344,7 +498,7 @@ const Reservation = () => {
                 {isLoading ? (
                   <div className="spinner-border animate-spin w-6 h-6 border-4 border-t-4 border-white rounded-full"></div>
                 ) : (
-                  "Konfirmasi Reservasi"
+                  "Konfirmasi Reservasi & Bayar"
                 )}
               </button>
             </div>

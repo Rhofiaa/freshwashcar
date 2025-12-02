@@ -15,6 +15,7 @@ const userHistoryRoutes = require('./routes/userHistory');
 const adminReservationsRoutes = require('./routes/adminReservations');
 const adminDataUsersRoutes = require('./routes/adminDataUsers');
 const adminReviewsRoutes = require('./routes/adminReviews');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -38,6 +39,7 @@ app.use('/api/user', userHistoryRoutes);
 app.use('/api/admin', adminReservationsRoutes);
 app.use('/api/admin/users', adminDataUsersRoutes);
 app.use('/api/admin/reviews', adminReviewsRoutes);
+app.use('/api/payments', paymentRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

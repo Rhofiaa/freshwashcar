@@ -169,12 +169,16 @@ const ReservationsData = () => {
               <th className="px-6 py-3 text-center">Tanggal Reservasi</th>
               <th className="px-6 py-3 text-center">Harga</th>
               <th className="px-6 py-3 text-center">Status</th>
+              <th className="px-6 py-3 text-center">Pembayaran</th>
               <th className="px-6 py-3 text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             {sortedReservations.map((res) => (
-              <tr key={res.id} className="border-t">
+              <tr 
+                key={res.id} 
+                className={`border-t ${res.status === 'dibatalkan' ? 'bg-red-50 hover:bg-red-100' : 'hover:bg-gray-50'}`}
+              >
                 <td className="px-6 py-4">{res.id}</td>
                 <td className="px-6 py-4">{res.name}</td>
                 <td className="px-6 py-4">{res.phone_number}</td>
@@ -189,18 +193,29 @@ const ReservationsData = () => {
                 </td>
                 <td className="px-6 py-4">{res.price}</td>
                 <td className="px-6 py-4">
-                  <select
-                    value={res.status}
-                    onChange={(e) => handleStatusChange(res.id, e.target.value)}
-                    className="border border-gray-300 rounded px-2 py-1"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="dibatalkan">Dibatalkan</option>
-                    <option value="dalam_antrian">Dalam Antrean</option>
-                    <option value="sedang_dicuci">Sedang Dicuci</option>
-                    <option value="pencucian_selesai">Pencucian Selesai</option>
-                    <option value="selesai">Selesai</option>
-                  </select>
+                  {res.status === 'dibatalkan' ? (
+                    <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-100 text-red-800 inline-flex items-center gap-1">
+                      ❌ DIBATALKAN
+                    </span>
+                  ) : (
+                    <select
+                      value={res.status}
+                      onChange={(e) => handleStatusChange(res.id, e.target.value)}
+                      className="border border-gray-300 rounded px-2 py-1"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="dibatalkan">Dibatalkan</option>
+                      <option value="dalam_antrian">Dalam Antrean</option>
+                      <option value="sedang_dicuci">Sedang Dicuci</option>
+                      <option value="pencucian_selesai">Pencucian Selesai</option>
+                      <option value="selesai">Selesai</option>
+                    </select>
+                  )}
+                </td>
+                <td className="px-6 py-4 text-center">
+                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${res.payment_status === 'paid' ? 'bg-green-100 text-green-800' : res.payment_status === 'pending' ? 'bg-yellow-100 text-yellow-800' : res.payment_status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'}`}>
+                    {res.payment_status === 'paid' ? '✓ Sudah Bayar' : res.payment_status === 'pending' ? '⏳ Menunggu' : res.payment_status === 'failed' ? '✗ Gagal' : '—'}
+                  </span>
                 </td>
                 <td className="px-6 py-4">
                   <button

@@ -81,6 +81,16 @@ JWT_SECRET=your_jwt_secret_key
 ```
 
 Import database schema (jika ada file SQL)
+### Database migration for payment status
+Jika Anda ingin menyinkronkan status pembayaran antara tabel orders dan payments (direkomendasikan), jalankan migration SQL berikut pada database Anda:
+
+- File: `freshwash-backend/db/migrations/001-add-orders-payment-status.sql`
+- Perintah (contoh):
+```
+mysql -u root -p freshwash_db < freshwash-backend/db/migrations/001-add-orders-payment-status.sql
+```
+Perintah ini akan menambahkan kolom `payment_status` pada tabel `orders` sehingga backend dapat menyimpan status pembayaran terpisah dari lifecycle order.
+
 
 Jalankan development server:
 

@@ -19,6 +19,8 @@ const Profile = () => {
     email: "",
     photoUrl: "",
   });
+  const [payments, setPayments] = useState([]);
+  const [loadingPayments, setLoadingPayments] = useState(true);
 
   useEffect(() => {
     const fetchUserProfile = async () => {
@@ -38,7 +40,27 @@ const Profile = () => {
       }
     };
 
+    const fetchPayments = async () => {
+      try {
+        setLoadingPayments(true);
+        const token = localStorage.getItem("token");
+        const response = await axios.get("http://localhost:3000/api/payments/user", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.data && response.data.success && Array.isArray(response.data.data)) {
+          setPayments(response.data.data);
+        } else {
+          setPayments([]);
+        }
+      } catch (err) {
+        setPayments([]);
+      } finally {
+        setLoadingPayments(false);
+      }
+    };
+
     fetchUserProfile();
+    fetchPayments();
   }, []);
 
   const menuItems = [
@@ -56,6 +78,11 @@ const Profile = () => {
       icon: <Clock className="w-5 h-5" />,
       text: "Pengerjaan Pencucian",
       to: "/profile/on-progress",
+    },
+    {
+      icon: <History className="w-5 h-5" />,
+      text: "Riwayat Pembayaran",
+      to: "/profile/payment-history",
     },
     {
       icon: <History className="w-5 h-5" />,
@@ -107,6 +134,7 @@ const Profile = () => {
           </h2>
           <p className="text-gray-600">{user.email || "Email"}</p>
         </div>
+
 
         {/* Menu List */}
         <div className="border rounded-md overflow-hidden divide-y">

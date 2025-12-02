@@ -27,10 +27,12 @@ router.get("/reservations", adminMiddleware, async (req, res) => {
         o.final_price AS price,
         o.order_date,
         o.time_order,
-        o.status
+        o.status,
+        COALESCE(o.payment_status, p.status) AS payment_status
       FROM orders o
       JOIN users u ON o.user_id = u.user_id
       JOIN services s ON o.service_id = s.service_id
+      LEFT JOIN payments p ON p.order_id = o.order_code
       ORDER BY o.order_date DESC, o.time_order DESC
     `);
 
